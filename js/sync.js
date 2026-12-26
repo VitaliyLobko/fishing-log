@@ -5,6 +5,7 @@ import * as db from './db.js';
 import { GOOGLE_CLIENT_ID } from './config.js';
 import { t } from './i18n.js';
 import { sharedToken, shareToken, dropSharedToken, noteEmail } from './google-token.js';
+import { keep, staying } from './google-renew.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FILE_NAME = 'fishing-log.json';
@@ -117,7 +118,7 @@ export function preload() {
 /** Викликати лише з обробника тапу/кліку — інакше браузер заблокує вікно входу. */
 export async function connect() {
   // Увійшли в іншому застосунку автора менш ніж годину тому — вікно Google не потрібне
-  if (!tokenValid()) {
+  if (!tokenValid() && !(await keep(conf, true) && tokenValid())) {
     const c = client();
     if (!c) {
       preload();
@@ -143,7 +144,7 @@ let lastRefresh = 0;
  * Браузер дозволяє вікно лише кілька секунд після натискання — без активного жесту не пробуємо.
  */
 function refreshOnSave() {
-  if (!conf.enabled || !conf.consented || tokenValid() || authWaiter || !navigator.onLine) return;
+  if (staying() || !conf.enabled || !conf.consented || tokenValid() || authWaiter || !navigator.onLine) return;
   if (navigator.userActivation && !navigator.userActivation.isActive) return;
   if (Date.now() - lastRefresh < 60_000) return;
   const c = client();
@@ -425,6 +426,7 @@ export async function syncNow() {
   if (!conf.enabled) { set('off'); return; }
   if (!navigator.onLine) { set('offline'); return; }
   // Вікно входу вже відкрите (оновлення по збереженню) — синхронізація піде, щойно прийде ключ
+  if (!tokenValid()) await keep(conf);
   if (!tokenValid()) { if (!authWaiter) set('auth', t('Натисніть, щоб увійти в Google')); return; }
   if (running) { again = true; return; }
   running = true;

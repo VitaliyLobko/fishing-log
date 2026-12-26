@@ -19,6 +19,7 @@ const ASSETS = [
   './js/db.js',
   './js/sync.js',
   './js/google-token.js',
+  './js/google-renew.js',
   './js/ui.js',
   './js/i18n.js',
   './js/photos.js',
